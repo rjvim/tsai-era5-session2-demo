@@ -1,7 +1,7 @@
 import fs from "node:fs"
 import path from "node:path"
 
-export type TokenizerName = "final-4lang" | "hindi-microscope" | "score-hack"
+export type TokenizerName = "final"
 
 type LoadedTokenizer = {
   vocab: Map<string, number>

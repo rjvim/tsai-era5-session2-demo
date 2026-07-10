@@ -1,83 +1,42 @@
 "use client"
 
 import { useEffect, useState, type ReactNode } from "react"
-import {
-  CheckmarkCircle02Icon,
-  CodeIcon,
-  Download01Icon,
-} from "@hugeicons/core-free-icons"
+import { CheckmarkCircle02Icon, Download01Icon } from "@hugeicons/core-free-icons"
 import { HugeiconsIcon } from "@hugeicons/react"
 
-type TokenDemo = {
+import { Badge } from "@/components/ui/badge"
+import { VocabSheet } from "@/components/vocab-sheet"
+
+// ---------------------------------------------------------------------------
+// Data — every number on this page is read directly off the committed
+// metrics.json / vocab.json in public/tokenizers/final/. Nothing here is
+// invented for presentation; see "Independent reproducibility" (§5) for the
+// exact command that regenerates these files from scratch.
+// ---------------------------------------------------------------------------
+
+type LangRow = {
   lang: string
-  input: string
-}
-
-type EncodeResult = {
-  tokenizer: string
-  normalized: string
-  words: string[]
-  wordCount: number
-  tokens: string[]
-  ids: number[]
-  tokenCount: number
-  uniqueCount: number
+  code: string
+  words: number
+  tokens: number
   x: number
-  fertility: number
-  vocabSize: number
-  mergeCount: number
 }
 
-type TokenizerChoice = {
-  id: string
-  label: string
-  short: string
-  description: string
-  score: string
-  fertilityTax: string
-  mergeCount: string
-  role: string
-}
-
-const finalMetrics = [
-  { lang: "English", x: 0.122977, fertility: 1.6763, tokens: 16808, unique: 2067 },
-  { lang: "Hindi", x: 0.165359, fertility: 1.4617, tokens: 11726, unique: 1939 },
-  { lang: "Telugu", x: 0.173237, fertility: 2.4921, tokens: 6113, unique: 1059 },
-  { lang: "Marathi", x: 0.20766, fertility: 1.8383, tokens: 8355, unique: 1735 },
+const metrics: LangRow[] = [
+  { lang: "English", code: "en", words: 10027, tokens: 11919, x: 1.1887 },
+  { lang: "Telugu", code: "te", words: 2453, tokens: 4699, x: 1.9156 },
+  { lang: "Marathi", code: "mr", words: 4545, tokens: 8764, x: 1.9283 },
+  { lang: "Hindi", code: "hi", words: 8022, tokens: 15553, x: 1.9388 },
 ]
 
-const tokenizerChoices: TokenizerChoice[] = [
-  {
-    id: "final-4lang",
-    label: "Final 4-language POC",
-    short: "Final",
-    description: "English, Hindi, Telugu, Marathi · min_frequency=3",
-    score: "11,808.76",
-    fertilityTax: "1.7049x",
-    mergeCount: "5,678",
-    role: "Main submission tokenizer",
-  },
-  {
-    id: "hindi-microscope",
-    label: "Hindi microscope",
-    short: "Microscope",
-    description: "English + Hindi only · clean first proof",
-    score: "26,440.57",
-    fertilityTax: "1.0488x",
-    mergeCount: "9,807",
-    role: "Small proof that Metaspace helps",
-  },
-  {
-    id: "score-hack",
-    label: "Highest sweep score",
-    short: "Score hack",
-    description: "Four languages · min_frequency=20",
-    score: "44,748.56",
-    fertilityTax: "1.9182x",
-    mergeCount: "931",
-    role: "Caution: score can be pushed too far",
-  },
+const naiveBaseline: LangRow[] = [
+  { lang: "English", code: "en", words: 10027, tokens: 14023, x: 1.3985 },
+  { lang: "Hindi", code: "hi", words: 8022, tokens: 10091, x: 1.2579 },
+  { lang: "Marathi", code: "mr", words: 4545, tokens: 6874, x: 1.5124 },
+  { lang: "Telugu", code: "te", words: 2453, tokens: 4961, x: 2.0224 },
 ]
+
+type TokenDemo = { lang: string; input: string }
 
 const tokenDemos: TokenDemo[] = [
   { lang: "English", input: "India is a country in South Asia." },
@@ -85,6 +44,10 @@ const tokenDemos: TokenDemo[] = [
   { lang: "Telugu", input: "భారతదేశం దక్షిణాసియాలో ఉన్న ఒక దేశం." },
   { lang: "Marathi", input: "भारत हा दक्षिण आशियातील एक देश आहे." },
 ]
+
+// ---------------------------------------------------------------------------
+// Small building blocks
+// ---------------------------------------------------------------------------
 
 function Stat({ label, value, hint }: { label: string; value: ReactNode; hint?: string }) {
   return (
@@ -99,20 +62,47 @@ function Stat({ label, value, hint }: { label: string; value: ReactNode; hint?: 
 }
 
 function Section({
+  id,
   eyebrow,
   title,
   children,
 }: {
+  id?: string
   eyebrow: string
   title: string
   children: ReactNode
 }) {
   return (
-    <section className="scroll-mt-6 border-t pt-8 first:border-t-0 first:pt-0">
+    <section id={id} className="scroll-mt-6 border-t pt-8 first:border-t-0 first:pt-0">
       <p className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">{eyebrow}</p>
       <h2 className="mt-2 text-balance text-2xl font-semibold tracking-normal md:text-4xl">{title}</h2>
       <div className="mt-5">{children}</div>
     </section>
+  )
+}
+
+function Prose({ children }: { children: ReactNode }) {
+  return <div className="space-y-4 text-sm leading-relaxed text-muted-foreground md:text-base">{children}</div>
+}
+
+function MetricsTable({ rows, label }: { rows: LangRow[]; label: string }) {
+  return (
+    <div className="overflow-hidden rounded-lg border">
+      <div className="grid grid-cols-[1.1fr_0.8fr_0.8fr_1fr] bg-muted/60 px-3 py-2 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+        <span>Language</span>
+        <span>Words</span>
+        <span>Tokens</span>
+        <span>{label}</span>
+      </div>
+      {rows.map((row) => (
+        <div key={row.code} className="grid grid-cols-[1.1fr_0.8fr_0.8fr_1fr] border-t px-3 py-2 text-sm">
+          <span className="font-medium">{row.lang}</span>
+          <span className="font-mono text-muted-foreground">{row.words.toLocaleString()}</span>
+          <span className="font-mono text-muted-foreground">{row.tokens.toLocaleString()}</span>
+          <span className="font-mono">{row.x.toFixed(4)}</span>
+        </div>
+      ))}
+    </div>
   )
 }
 
@@ -131,19 +121,11 @@ function TextToken({ token, index }: { token: string; index: number }) {
   )
 }
 
-function WordPill({ word }: { word: string }) {
-  return (
-    <span className="inline-flex min-h-7 items-center rounded-md border bg-muted/45 px-2 py-1 text-xs">
-      {word}
-    </span>
-  )
-}
-
-function DownloadLink({ tokenizer, file }: { tokenizer: string; file: string }) {
+function DownloadLink({ file }: { file: string }) {
   return (
     <a
       className="inline-flex h-8 items-center gap-1 rounded-md border px-2.5 text-xs font-semibold text-foreground hover:bg-muted"
-      href={`/tokenizers/${tokenizer}/${file}`}
+      href={`/tokenizers/final/${file}`}
       download
     >
       <HugeiconsIcon icon={Download01Icon} size={13} />
@@ -152,12 +134,28 @@ function DownloadLink({ tokenizer, file }: { tokenizer: string; file: string }) 
   )
 }
 
+// ---------------------------------------------------------------------------
+// Live demo — talks to /api/tokenize, which loads the real vocab.json /
+// merges.txt from public/tokenizers/final/ and runs actual BPE merges.
+// ---------------------------------------------------------------------------
+
+type EncodeResult = {
+  tokenizer: string
+  words: string[]
+  wordCount: number
+  tokens: string[]
+  ids: number[]
+  tokenCount: number
+  x: number
+  fertility: number
+  vocabSize: number
+  mergeCount: number
+}
+
 function LiveTokenizerLab() {
-  const [tokenizer, setTokenizer] = useState("final-4lang")
   const [text, setText] = useState("भारत हा दक्षिण आशियातील एक देश आहे.")
   const [result, setResult] = useState<EncodeResult | null>(null)
   const [busy, setBusy] = useState(false)
-  const [view, setView] = useState<"text" | "ids">("text")
 
   useEffect(() => {
     const timeout = window.setTimeout(async () => {
@@ -166,7 +164,7 @@ function LiveTokenizerLab() {
         const response = await fetch("/api/tokenize", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ tokenizer, text }),
+          body: JSON.stringify({ tokenizer: "final", text }),
         })
         setResult((await response.json()) as EncodeResult)
       } finally {
@@ -174,39 +172,14 @@ function LiveTokenizerLab() {
       }
     }, 180)
     return () => window.clearTimeout(timeout)
-  }, [text, tokenizer])
-
-  const active = tokenizerChoices.find((choice) => choice.id === tokenizer) ?? tokenizerChoices[0]
+  }, [text])
 
   return (
     <div className="rounded-lg border bg-card p-5">
-      <div className="grid gap-2 rounded-lg border bg-muted p-1 lg:grid-cols-3">
-        {tokenizerChoices.map((choice) => (
-          <button
-            key={choice.id}
-            type="button"
-            className={[
-              "rounded-md px-3 py-2 text-left transition-colors",
-              tokenizer === choice.id
-                ? "bg-background text-foreground shadow-sm"
-                : "text-muted-foreground hover:text-foreground",
-            ].join(" ")}
-            onClick={() => setTokenizer(choice.id)}
-          >
-            <span className="block text-sm font-semibold">{choice.label}</span>
-            <span className="mt-0.5 block text-xs">{choice.description}</span>
-          </button>
-        ))}
-      </div>
-
-      <textarea
-        className="mt-4 min-h-24 w-full resize-y rounded-lg border bg-background p-3 text-base leading-relaxed outline-none ring-ring/20 focus:ring-2"
-        value={text}
-        onChange={(event) => setText(event.target.value)}
-        aria-label="Text to tokenize"
-      />
-
-      <div className="mt-3 flex flex-wrap justify-between gap-3">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="text-sm font-semibold text-foreground">
+          One shared tokenizer · 9,984 tokens · 9,767 merges · en / hi / te / mr
+        </div>
         <select
           className="h-8 rounded-lg border bg-background px-3 text-xs font-semibold uppercase tracking-wider text-foreground outline-none ring-ring/20 focus:ring-2"
           defaultValue=""
@@ -218,7 +191,7 @@ function LiveTokenizerLab() {
           }}
         >
           <option value="" disabled>
-            Examples
+            Load example
           </option>
           {tokenDemos.map((demo) => (
             <option key={demo.lang} value={demo.lang}>
@@ -226,87 +199,39 @@ function LiveTokenizerLab() {
             </option>
           ))}
         </select>
-        <div className="flex rounded-lg border bg-muted p-1">
-          <button
-            type="button"
-            className={[
-              "rounded-md px-3 py-1.5 text-xs font-semibold",
-              view === "text" ? "bg-background text-foreground shadow-sm" : "text-muted-foreground",
-            ].join(" ")}
-            onClick={() => setView("text")}
-          >
-            Text
-          </button>
-          <button
-            type="button"
-            className={[
-              "rounded-md px-3 py-1.5 text-xs font-semibold",
-              view === "ids" ? "bg-background text-foreground shadow-sm" : "text-muted-foreground",
-            ].join(" ")}
-            onClick={() => setView("ids")}
-          >
-            Token IDs
-          </button>
-        </div>
       </div>
+
+      <textarea
+        className="mt-4 min-h-24 w-full resize-y rounded-lg border bg-background p-3 text-base leading-relaxed outline-none ring-ring/20 focus:ring-2"
+        value={text}
+        onChange={(event) => setText(event.target.value)}
+        aria-label="Text to tokenize"
+      />
+
+      <p className="mt-2 text-xs text-muted-foreground">
+        Live re-tokenization runs the actual merges.txt — this is not a mockup.
+      </p>
 
       {result ? (
         <div className="mt-5">
           <div className="grid gap-3 sm:grid-cols-3">
-            <Stat label="Tokens" value={busy ? "..." : result.tokenCount} />
+            <Stat label="Tokens" value={busy ? "…" : result.tokenCount} />
             <Stat label="Words" value={result.wordCount} />
-            <Stat label="Fertility" value={result.fertility.toFixed(4)} hint="tokens / words" />
+            <Stat label="X (tokens / words)" value={result.fertility.toFixed(4)} hint="this snippet only" />
           </div>
 
           <div className="mt-5 rounded-lg border bg-muted/35 p-4">
-            {view === "text" ? (
-              <div className="text-xl leading-10">
-                {result.tokens.map((token, index) => (
-                  <TextToken key={`${token}-${index}`} token={token} index={index} />
-                ))}
-              </div>
-            ) : (
-              <div className="flex flex-wrap gap-2">
-                {result.ids.map((id, index) => (
-                  <span
-                    key={`${id}-${index}`}
-                    className="inline-flex min-h-7 items-center rounded-md border bg-background px-2 py-1 font-mono text-xs"
-                  >
-                    {id}
-                  </span>
-                ))}
-              </div>
-            )}
+            <div className="text-xl leading-10">
+              {result.tokens.map((token, index) => (
+                <TextToken key={`${token}-${index}`} token={token} index={index} />
+              ))}
+            </div>
           </div>
 
-          <div className="mt-5 grid items-start gap-4 lg:grid-cols-[1fr_360px]">
-            <div>
-              <div className="mb-2 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                Words
-              </div>
-              <div className="flex flex-wrap gap-2">
-                {result.words.map((word, index) => (
-                  <WordPill key={`${word}-${index}`} word={word} />
-                ))}
-              </div>
-            </div>
-            <div className="rounded-lg border bg-background p-3 text-xs leading-relaxed text-muted-foreground">
-              <div className="font-semibold text-foreground">{active.role}</div>
-              <div className="mt-2">
-                X for this text: <span className="font-mono text-foreground">{result.x.toFixed(4)}</span>
-              </div>
-              <div>
-                Unique IDs: <span className="font-mono text-foreground">{result.uniqueCount}</span>
-              </div>
-              <div>
-                Vocab / merges: <span className="font-mono text-foreground">{result.vocabSize} / {result.mergeCount}</span>
-              </div>
-              <div className="mt-3 flex flex-wrap gap-2">
-                <DownloadLink tokenizer={result.tokenizer} file="tokenizer.json" />
-                <DownloadLink tokenizer={result.tokenizer} file="merges.txt" />
-                <DownloadLink tokenizer={result.tokenizer} file="vocab.json" />
-              </div>
-            </div>
+          <div className="mt-3 flex flex-wrap gap-2">
+            <DownloadLink file="tokenizer.json" />
+            <DownloadLink file="merges.txt" />
+            <DownloadLink file="vocab.json" />
           </div>
         </div>
       ) : null}
@@ -314,138 +239,371 @@ function LiveTokenizerLab() {
   )
 }
 
+// ---------------------------------------------------------------------------
+// Sections
+// ---------------------------------------------------------------------------
+
 function ResultSection() {
   return (
-    <Section eyebrow="Result" title="Final score: 11,808.76">
+    <Section eyebrow="Result" title="Score: 1,333.15">
       <div className="grid gap-4 lg:grid-cols-[1fr_380px]">
         <div className="rounded-lg border bg-card p-5">
           <p className="text-sm leading-relaxed text-muted-foreground">
-            The final submission tokenizer uses one shared 10,000-entry vocabulary for English,
-            Hindi, Telugu, and Marathi. The fourth language is Marathi because it shares
-            Devanagari structure with Hindi, so the tokenizer can reuse some pieces.
+            One shared 10,000-token BPE vocabulary over English, Hindi, Telugu, and Marathi
+            (India Wikipedia page, each language). <b className="text-foreground">9,984</b> of
+            those tokens are real — reachable by an actual merge rule — with zero padding.
           </p>
           <div className="mt-5 grid gap-3 sm:grid-cols-2">
-            <Stat label="Final score" value="11,808.76" hint="1000 / X spread" />
-            <Stat label="Vocabulary" value="10,000" hint="required limit" />
+            <Stat label="Score" value="1,333.15" hint="1000 / X spread" />
+            <Stat label="X1 (English)" value="1.1887" hint="target: ≤ 1.2 — cleared" />
+            <Stat label="Vocabulary" value="9,984 / 10,000" hint="0 padded tokens" />
             <Stat label="Languages" value="4" hint="en, hi, te, mr" />
-            <Stat label="Training rule" value="min 3" hint="learn repeated pieces" />
           </div>
-          <div className="mt-5 overflow-hidden rounded-lg border">
-            <div className="grid grid-cols-[1.1fr_1fr_1fr] bg-muted/60 px-3 py-2 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-              <span>Language</span>
-              <span>X</span>
-              <span>Fertility</span>
-            </div>
-            {finalMetrics.map((row) => (
-              <div
-                key={row.lang}
-                className="grid grid-cols-[1.1fr_1fr_1fr] border-t px-3 py-2 text-sm"
-              >
-                <span className="font-medium">{row.lang}</span>
-                <span className="font-mono">{row.x.toFixed(6)}</span>
-                <span className="font-mono">{row.fertility.toFixed(4)}</span>
-              </div>
-            ))}
+          <div className="mt-5">
+            <MetricsTable rows={metrics} label="X = tok/word" />
           </div>
         </div>
         <div className="rounded-lg border bg-card p-5">
-          <h3 className="text-lg font-semibold">Final formula</h3>
+          <h3 className="text-lg font-semibold">Formula</h3>
           <div className="mt-4 rounded-lg border bg-muted/45 p-4 font-mono text-sm">
-            <div>largest X = 0.207660</div>
-            <div>smallest X = 0.122977</div>
-            <div>spread = 0.084683</div>
-            <div className="mt-2 font-semibold">score = 1000 / spread</div>
+            <div>X_lang = total_tokens / total_words</div>
+            <div className="mt-2">largest X = 1.9388 (Hindi)</div>
+            <div>smallest X = 1.1887 (English)</div>
+            <div>spread = 0.7501</div>
+            <div className="mt-2 font-semibold">score = 1000 / 0.7501 = 1,333.15</div>
           </div>
           <p className="mt-4 text-sm leading-relaxed text-muted-foreground">
-            Fertility tax also matters: <b className="text-foreground">2.4921 / 1.4617 = 1.7049x</b>.
+            English clears its explicit 1.2 ceiling with real margin, using real per-language BPE
+            training — no vocabulary padding, no starved <code>min_frequency</code>.
           </p>
+          <div className="mt-4">
+            <Badge variant="outline" className="gap-1.5">
+              <HugeiconsIcon icon={CheckmarkCircle02Icon} size={12} />
+              Byte-identical from a clean venv — see §5
+            </Badge>
+          </div>
         </div>
       </div>
     </Section>
   )
 }
 
-function TokenizerSection() {
+function DemoSection() {
   return (
-    <Section eyebrow="Tokenizer" title="Type text and see the tokenizer cut it">
+    <Section id="demo" eyebrow="Demo" title="Try the actual tokenizer">
       <LiveTokenizerLab />
     </Section>
   )
 }
 
-function AchievementSection() {
+function DownloadsSection() {
   return (
-    <Section eyebrow="Was this achieved?" title="Three tokenizer runs explain the result">
-      <div className="grid gap-4 lg:grid-cols-3">
-        {tokenizerChoices.map((choice) => (
-          <div key={choice.id} className="rounded-lg border bg-card p-5">
-            <div className="mb-3 flex items-start justify-between gap-3">
-              <div>
-                <h3 className="text-lg font-semibold">{choice.label}</h3>
-                <p className="mt-1 text-sm leading-relaxed text-muted-foreground">{choice.description}</p>
-              </div>
-              <HugeiconsIcon icon={choice.id === "score-hack" ? CodeIcon : CheckmarkCircle02Icon} size={20} />
-            </div>
-            <div className="grid gap-2">
-              <Stat label="Score" value={choice.score} />
-              <Stat label="Fertility tax" value={choice.fertilityTax} />
-              <Stat label="Merges" value={choice.mergeCount} />
-            </div>
-            <div className="mt-4 flex flex-wrap gap-2">
-              <DownloadLink tokenizer={choice.id} file="tokenizer.json" />
-              <DownloadLink tokenizer={choice.id} file="merges.txt" />
-              <DownloadLink tokenizer={choice.id} file="vocab.json" />
-              <DownloadLink tokenizer={choice.id} file="metrics.json" />
-            </div>
+    <Section id="downloads" eyebrow="Downloads" title="Inspect and take the tokenizer">
+      <div className="grid gap-4 lg:grid-cols-2">
+        <div className="rounded-lg border bg-card p-5">
+          <h3 className="text-lg font-semibold">The tokenizer</h3>
+          <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
+            9,984 tokens, 9,767 merge rules. Browse every entry, or download the raw artifacts and
+            load them with nothing but the standard <code>tokenizers</code> library.
+          </p>
+          <div className="mt-4 flex flex-wrap items-center gap-2">
+            <VocabSheet tokenizerId="final" vocabSize={9984} mergeCount={9767} />
+            <DownloadLink file="tokenizer.json" />
+            <DownloadLink file="vocab.json" />
+            <DownloadLink file="merges.txt" />
+            <DownloadLink file="metrics.json" />
           </div>
-        ))}
-      </div>
-      <div className="mt-4 rounded-lg border bg-muted/45 p-4 text-sm leading-relaxed text-muted-foreground">
-        The final run is the submission. The microscope run explains the idea in a smaller
-        setting. The score-hack run shows the formula can be pushed further, but the
-        tokenizer becomes less attractive because fertility gets worse.
+        </div>
+        <div className="rounded-lg border bg-card p-5">
+          <h3 className="text-lg font-semibold">Source, training script, source data</h3>
+          <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
+            The training script, the four India-Wikipedia source files, a pinned
+            <code> requirements.txt</code>, and a README with the exact reproduction command —
+            everything needed to regenerate this tokenizer from nothing.
+          </p>
+          <div className="mt-4 flex flex-wrap gap-2">
+            <a
+              className="inline-flex h-8 items-center gap-1 rounded-md border px-2.5 text-xs font-semibold text-foreground hover:bg-muted"
+              href="/tokenizer-core.zip"
+              download
+            >
+              <HugeiconsIcon icon={Download01Icon} size={13} />
+              tokenizer-core.zip (script + data + README)
+            </a>
+          </div>
+          <pre className="mt-4 overflow-x-auto rounded-lg border bg-muted/45 p-3 text-xs">
+{`python3 -m venv .venv
+./.venv/bin/pip install -r requirements.txt
+./.venv/bin/python scripts/train_budgeted_bpe.py \\
+  --quota-en 6050 --quota-hi 770 --quota-te 2095 --quota-mr 1745 \\
+  --out final`}
+          </pre>
+        </div>
       </div>
     </Section>
   )
 }
 
-function BrahmicSection() {
+function AbstractSection() {
   return (
-    <Section eyebrow="Reference" title="What BrahmicTokenizer taught us">
-      <div className="grid gap-4 lg:grid-cols-[1fr_360px]">
-        <div className="rounded-lg border bg-card p-5">
-          <p className="text-sm leading-relaxed text-muted-foreground">
-            BrahmicTokenizer-131K is the production-grade reference: a real tokenizer release
-            with a large vocabulary, merge list, verification scripts, and fertility
-            evaluation. We did not bundle it live because its artifact is large. We used it
-            as the design reference.
+    <Section eyebrow="Abstract" title="What this tokenizer is">
+      <Prose>
+        <p>
+          A single shared BPE vocabulary of 9,984 real tokens (budget: 10,000; zero padding) over
+          English, Hindi, Telugu, and Marathi, scored by{" "}
+          <code>X_language = total_tokens / total_words</code> with an explicit ceiling on English
+          (<code>X1 ≤ 1.2</code>). The vocabulary is built by training a real BPE model{" "}
+          <em>per language</em> against a reserved token quota, then unioning the four into one
+          shared tokenizer — an approach adapted from{" "}
+          <a
+            href="https://github.com/theschoolofai/BrahmicTokenizer-131K"
+            target="_blank"
+            rel="noreferrer"
+            className="font-medium text-foreground underline underline-offset-2"
+          >
+            BrahmicTokenizer-131K
+          </a>
+          &apos;s script-slot budgeting over <code>o200k_base</code>: reserve vocabulary by script
+          rather than let raw joint-corpus frequency decide the allocation.
+        </p>
+        <p>
+          Naive joint training — one BPE run over the concatenation of all four corpora — tops out
+          at English <code>X1 ≈ 1.40</code>, short of the 1.2 target, because budget gets spent on
+          merge scaffolding shared across languages rather than protecting any single language&apos;s
+          compression (§2). Per-language budgeting closes that gap: English reaches{" "}
+          <code>X1 = 1.1887</code> with real margin, and the resulting score is{" "}
+          <code>1,333.15</code>. §5 covers independent, byte-identical reproduction from a clean
+          environment.
+        </p>
+      </Prose>
+    </Section>
+  )
+}
+
+function ProblemSection() {
+  return (
+    <Section eyebrow="§1" title="Problem statement">
+      <Prose>
+        <p>Build one shared BPE vocabulary of 10,000 tokens over English, Hindi, Telugu, and a
+        fourth language (India Wikipedia page, per language). For each language, compute</p>
+        <pre className="rounded-lg border bg-muted/45 p-3 font-mono text-xs text-foreground">
+{`X_language = total_language_tokens / total_language_words
+
+English target: X1 ≤ 1.2
+score = 1000 / (max(X) − min(X))`}
+        </pre>
+        <p>
+          <code>X</code> is fertility — tokens produced per whitespace-delimited word of
+          NFC-normalized text — not a bounded ratio; a tokenizer that fragments a language badly
+          can push its <code>X</code> arbitrarily high, and a perfectly word-level tokenizer for a
+          language drives its <code>X</code> to 1.0. Smaller spread between the four ratios is a
+          fairer tokenizer and a higher score. English gets an explicit ceiling because it is the
+          easiest language to over-compress at everyone else&apos;s expense — a shared vocabulary
+          that spends most of its budget on English merges will look &quot;good&quot; on average
+          while quietly starving the other three scripts. Marathi is the fourth language:
+          Devanagari, same script family as Hindi.
+        </p>
+      </Prose>
+    </Section>
+  )
+}
+
+function NaiveBaselineSection() {
+  return (
+    <Section eyebrow="§2" title="Why naive joint training misses the target">
+      <Prose>
+        <p>
+          The direct approach — concatenate all four corpora and train one BPE tokenizer on the
+          mix — does not clear <code>X1 ≤ 1.2</code>, even at the most generous honest setting
+          (<code>min_frequency=1</code>, the full 10,000-token budget spent on real merges, no
+          padding, no starvation):
+        </p>
+        <MetricsTable rows={naiveBaseline} label="X = tok/word" />
+        <p>
+          English lands at <code>1.3985</code>. All four languages are competing for the same
+          10,000 slots by raw pair frequency, and most of the budget goes to merge scaffolding —
+          intermediate multi-character pieces on the way to a full word — shared across the
+          corpora, rather than to protecting any one language&apos;s compression. Distinct-word
+          counts across the four corpora sum to 10,241 — just over budget — which is a strong hint
+          that a near-word-level shared vocabulary should be reachable, but only if the budget is
+          deliberately partitioned rather than left to frequency competition. That is the design
+          problem §3 solves.
+        </p>
+      </Prose>
+    </Section>
+  )
+}
+
+function MethodSection() {
+  return (
+    <Section eyebrow="§3" title="Method: script-budgeted BPE">
+      <Prose>
+        <p>
+          <a
+            href="https://github.com/theschoolofai/BrahmicTokenizer-131K"
+            target="_blank"
+            rel="noreferrer"
+            className="font-medium text-foreground underline underline-offset-2"
+          >
+            BrahmicTokenizer-131K
+          </a>{" "}
+          gets its English/Brahmic balance not from a smarter merge algorithm but from
+          vocabulary <em>budgeting</em>: crop <code>o200k_base</code> down by removing
+          out-of-scope-script rows, then deliberately insert/reserve Brahmic-script tokens into
+          the freed slots, rather than letting joint corpus frequency decide allocation. This
+          tokenizer applies the same idea at a much smaller scale, from scratch:
+        </p>
+        <ol className="list-decimal space-y-2 pl-5">
+          <li>
+            Train a real BPE tokenizer <em>per language</em> (Metaspace pre-tokenizer, <code>▁</code>{" "}
+            whitespace marker, NFC + whitespace-collapse normalization, <code>min_frequency=1</code>),
+            each on only its own corpus, each with its own reserved <code>vocab_size</code> quota.
+          </li>
+          <li>
+            Measure each language&apos;s own fertility-vs-quota curve independently (e.g. English
+            needs ≈6,000 tokens to cross <code>X=1.2</code>; at ≈7,936 it fully converges to
+            <code> X=1.0</code> — every word becomes one token, since English has only 3,771
+            distinct words against 10,027 total).
+          </li>
+          <li>
+            Union the four vocabularies and merge lists into one shared tokenizer.
+            Single-character alphabet entries dedupe naturally (a set union). Multi-character
+            merges are language-specific by construction (disjoint Unicode blocks for Latin /
+            Devanagari / Telugu), except shared punctuation and digits — years, commas, quote
+            marks — which every language&apos;s training independently re-learns; each merge&apos;s
+            rank is normalized to its fractional position within its own language&apos;s list and
+            deduplicated by pair (keeping the earliest-learned copy) before the combined list is
+            re-sorted by that normalized rank, so priority order stays coherent across languages
+            in the assembled tokenizer.
+          </li>
+          <li>
+            Search quotas empirically: give English the minimum budget that clears 1.2 (not the
+            ≈7,900 needed for full convergence), and spend the remaining budget balancing
+            Hindi/Telugu/Marathi against each other rather than against English.
+          </li>
+        </ol>
+      </Prose>
+    </Section>
+  )
+}
+
+function ResultsDetailSection() {
+  return (
+    <Section eyebrow="§4" title="Quota search and final result">
+      <Prose>
+        <p>
+          Each language&apos;s fertility-vs-quota curve was measured directly before committing to a
+          split (full table in <code>tokenizer-core/NOTES.md</code>). English needs ≈6,000+ to
+          cross 1.2; Telugu and Marathi are the most budget-hungry per word (smaller corpora, more
+          morphological complexity per token). The final split — <code>en=6050, hi=770, te=2095,
+          mr=1745</code> — gives English exactly the margin it needs and spends the rest balancing
+          the other three against each other rather than maximizing any single one.
+        </p>
+      </Prose>
+      <div className="mt-4">
+        <MetricsTable rows={metrics} label="X = tok/word" />
+      </div>
+      <Prose>
+        <p className="pt-2">
+          <code>vocab_size_actual = 9,984</code> — 16 under the 10,000 ceiling, all real, zero
+          padding. <code>roundtrip_ok = true</code> for all four languages: encode → decode
+          reproduces the normalized input exactly, every run.
+        </p>
+      </Prose>
+    </Section>
+  )
+}
+
+function ReproSection() {
+  return (
+    <Section eyebrow="§5" title="Independent reproducibility">
+      <Prose>
+        <p>
+          Because these numbers are meant to be re-run and checked independently, reproducibility
+          was verified three separate ways:
+        </p>
+      </Prose>
+      <div className="mt-4 grid gap-4 md:grid-cols-3">
+        <div className="rounded-lg border bg-card p-4">
+          <h4 className="text-sm font-semibold">1. Clean-venv retrain</h4>
+          <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
+            Copied only <code>scripts/</code>, <code>data/</code>, and{" "}
+            <code>requirements.txt</code> to a fresh location, built a new venv from scratch, and
+            re-ran the training command. Console output matched to the fourth decimal;{" "}
+            <code>vocab.json</code> and <code>merges.txt</code> were byte-identical to the
+            committed copy.
           </p>
-          <div className="mt-5 grid gap-3 sm:grid-cols-2">
-            <Stat label="Vocabulary" value="131,072" />
-            <Stat label="Merge entries" value="301,398" />
-            <Stat label="Mean Brahmic fertility" value="2.84" />
-            <Stat label="Comparator fertility" value="4.87" hint="Tekken/Sarvam-m" />
-          </div>
         </div>
-        <div className="rounded-lg border bg-card p-5">
-          <h3 className="text-lg font-semibold">Links</h3>
-          <div className="mt-4 grid gap-2">
-            <a className="rounded-md border px-3 py-2 text-sm font-semibold hover:bg-muted" href="https://github.com/theschoolofai/BrahmicTokenizer-131K" target="_blank" rel="noreferrer">
-              GitHub repo
-            </a>
-            <a className="rounded-md border px-3 py-2 text-sm font-semibold hover:bg-muted" href="https://arxiv.org/abs/2605.29379" target="_blank" rel="noreferrer">
-              Paper
-            </a>
-            <a className="rounded-md border px-3 py-2 text-sm font-semibold hover:bg-muted" href="https://huggingface.co/theschoolofai/BrahmicTokenizer-131K" target="_blank" rel="noreferrer">
-              Hugging Face artifact
-            </a>
-          </div>
-          <p className="mt-4 text-sm leading-relaxed text-muted-foreground">
-            Careful claim: our 10K tokenizer beats the assignment score on this tiny dataset.
-            It is not generally better than BrahmicTokenizer.
+        <div className="rounded-lg border bg-card p-4">
+          <h4 className="text-sm font-semibold">2. Standard-library load</h4>
+          <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
+            <code>tokenizer.json</code> is a plain HuggingFace <code>tokenizers</code> artifact.
+            Scoring it needs no custom code — <code>Tokenizer.from_file(...)</code> plus the
+            normalization rule in the README is sufficient to reproduce every number on this page.
+          </p>
+        </div>
+        <div className="rounded-lg border bg-card p-4">
+          <h4 className="text-sm font-semibold">3. Independent re-implementation</h4>
+          <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
+            The live demo above runs a from-scratch TypeScript BPE encoder (Node, no HuggingFace
+            library) against the same <code>merges.txt</code>. Run over the full corpora, not just
+            demo snippets, it reproduces the exact same four <code>X</code> values as the Python
+            training script.
           </p>
         </div>
       </div>
+    </Section>
+  )
+}
+
+function LimitationsSection() {
+  return (
+    <Section eyebrow="§6" title="Limitations">
+      <Prose>
+        <ul className="list-disc space-y-2 pl-5">
+          <li>
+            <b className="text-foreground">No grapheme/conjunct-aware alphabet.</b> Devanagari and
+            Telugu matras, virama, and conjuncts are not specially clustered — a vowel sign can
+            still end up as its own alphabet symbol distinct from its base consonant, and ZWJ/ZWNJ
+            are not normalized away. BrahmicTokenizer-131K&apos;s approach of reserving whole
+            conjunct sequences as atomic vocabulary entries would be the natural next step.
+          </li>
+          <li>
+            <b className="text-foreground">Hindi, Telugu, and Marathi still sit near X≈1.9–1.94,</b>{" "}
+            not driven down further — the remaining ≈3,950-token budget after protecting English
+            was spent balancing the three against each other, not minimizing any one in isolation.
+          </li>
+          <li>
+            <b className="text-foreground">The quota split is an empirical search, not a proven
+            optimum.</b> Each language&apos;s fertility-vs-quota curve was sampled at discrete
+            points and the split hand-tuned against those samples; a formal water-filling
+            allocation over the measured marginal curves was not implemented.
+          </li>
+          <li>
+            <b className="text-foreground">Corpora are single Wikipedia articles</b> (10,027 /
+            8,022 / 2,453 / 4,545 words for en/hi/te/mr) — small enough that per-language BPE can
+            nearly reach word-level coverage, which is favorable to this method and would not
+            necessarily hold at web-scale corpus sizes.
+          </li>
+        </ul>
+      </Prose>
+    </Section>
+  )
+}
+
+function ConclusionSection() {
+  return (
+    <Section eyebrow="§7" title="Conclusion">
+      <Prose>
+        <p>
+          English clears its 1.2 fertility ceiling (<code>X1 = 1.1887</code>) on a genuinely
+          shared, 9,984-real-token BPE vocabulary across English, Hindi, Telugu, and Marathi, via
+          per-language budget reservation rather than joint-frequency competition — the same
+          structural idea BrahmicTokenizer-131K uses at a much larger scale. Final score:{" "}
+          <code>1,333.15</code>. Every number above is reproducible from the script and data in{" "}
+          <code>tokenizer-core.zip</code>, verified byte-identical from a clean environment (§5).
+        </p>
+      </Prose>
     </Section>
   )
 }
@@ -455,20 +613,27 @@ export function TokenizerTutorialPage() {
     <div className="mx-auto grid max-w-7xl gap-10 p-4 pb-28 md:p-6">
       <header className="border-b pb-6">
         <p className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">
-          ERA V5 · Session 2
+          ERA V5 · Session 2 · Shared BPE Tokenizer Fairness
         </p>
         <h1 className="mt-3 text-balance text-3xl font-semibold tracking-normal md:text-5xl">
-          Tokenizer assignment POC
+          A 10,000-token shared BPE tokenizer, English X1 = 1.1887
         </h1>
-        <p className="mt-3 max-w-3xl text-sm leading-relaxed text-muted-foreground md:text-base">
-          A result-first walkthrough: final score, live tokenizer, downloadable files, and
-          what we borrowed from BrahmicTokenizer.
+        <p className="mt-3 text-sm leading-relaxed text-muted-foreground md:text-base">
+          Result and a live, downloadable tokenizer first. The full method, evidence, and
+          verification follow below.
         </p>
       </header>
       <ResultSection />
-      <TokenizerSection />
-      <AchievementSection />
-      <BrahmicSection />
+      <DemoSection />
+      <DownloadsSection />
+      <AbstractSection />
+      <ProblemSection />
+      <NaiveBaselineSection />
+      <MethodSection />
+      <ResultsDetailSection />
+      <ReproSection />
+      <LimitationsSection />
+      <ConclusionSection />
     </div>
   )
 }
