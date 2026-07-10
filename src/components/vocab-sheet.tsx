@@ -15,6 +15,7 @@ import {
   SheetTitle,
   SheetTrigger,
 } from "@/components/ui/sheet"
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 
 type VocabSheetProps = {
   tokenizerId: string
@@ -113,19 +114,26 @@ export function VocabSheet({
         </div>
 
         <ScrollArea className="mt-2 h-full flex-1 px-8">
-          <div className="divide-y">
-            {rows.slice(0, RENDER_CAP).map(([token, id]) => (
-              <div key={id} className="flex items-center justify-between gap-3 py-1.5 text-sm">
-                <span className="truncate font-mono">
-                  {token.replaceAll("▁", "␣") || <span className="text-muted-foreground">(empty)</span>}
-                </span>
-                <span className="shrink-0 text-xs text-muted-foreground">{scriptOf(token)}</span>
-                <span className="w-14 shrink-0 text-right font-mono text-xs text-muted-foreground">
-                  #{id}
-                </span>
-              </div>
-            ))}
-          </div>
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>Token</TableHead>
+                <TableHead>Script</TableHead>
+                <TableHead className="text-right">ID</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {rows.slice(0, RENDER_CAP).map(([token, id]) => (
+                <TableRow key={id}>
+                  <TableCell className="max-w-0 truncate font-mono">
+                    {token.replaceAll("▁", "␣") || <span className="text-muted-foreground">(empty)</span>}
+                  </TableCell>
+                  <TableCell className="text-xs text-muted-foreground">{scriptOf(token)}</TableCell>
+                  <TableCell className="text-right font-mono text-xs text-muted-foreground">#{id}</TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
         </ScrollArea>
 
         <SheetFooter className="flex-row flex-wrap gap-2">

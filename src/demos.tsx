@@ -73,7 +73,7 @@ function Section({
   children: ReactNode
 }) {
   return (
-    <section id={id} className="scroll-mt-6 border-t pt-8 first:border-t-0 first:pt-0">
+    <section id={id} className="scroll-mt-6 border-t pt-8">
       <p className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">{eyebrow}</p>
       <h2 className="mt-2 text-balance text-2xl font-semibold tracking-normal md:text-4xl">{title}</h2>
       <div className="mt-5">{children}</div>
@@ -800,7 +800,7 @@ score      = 1000 / 0.0442 = 22,618.73`}
 export function TokenizerTutorialPage() {
   return (
     <div className="mx-auto grid max-w-7xl gap-10 p-4 pb-28 md:p-6">
-      <header className="border-b pb-6">
+      <header className="pb-6">
         <p className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">
           ERA V5 · Session 2 · Shared BPE Tokenizer Fairness
         </p>
