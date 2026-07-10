@@ -121,6 +121,9 @@
   * {
     @apply border-border outline-ring/50;
     }
+  html, body {
+    overflow-x: hidden;
+    }
   body {
     @apply bg-background text-foreground;
     }
@@ -129,6 +132,12 @@
     }
   html {
     @apply font-sans;
+    }
+  /* Grid/flex children default to min-width: auto, so a long unbroken
+     line (e.g. inside a <pre>) forces the whole track wider than the
+     viewport even when that element has its own overflow-x-auto. */
+  .grid > *, .flex > * {
+    min-width: 0;
     }
 }
 

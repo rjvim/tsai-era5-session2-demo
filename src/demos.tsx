@@ -73,7 +73,7 @@ function Section({
   children: ReactNode
 }) {
   return (
-    <section id={id} className="scroll-mt-6 border-t pt-8">
+    <section id={id} className="min-w-0 scroll-mt-6 border-t pt-8">
       <p className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">{eyebrow}</p>
       <h2 className="mt-2 text-balance text-2xl font-semibold tracking-normal md:text-4xl">{title}</h2>
       <div className="mt-5">{children}</div>
@@ -386,7 +386,7 @@ function ProblemSection() {
       <Prose>
         <p>Build one shared BPE vocabulary of 10,000 tokens over English, Hindi, Telugu, and a
         fourth language (India Wikipedia page, per language). For each language, compute</p>
-        <pre className="rounded-lg border bg-muted/45 p-3 font-mono text-xs text-foreground">
+        <pre className="overflow-x-auto rounded-lg border bg-muted/45 p-3 font-mono text-xs text-foreground">
 {`X_language = total_language_tokens / total_language_words
 
 English target: X1 ≤ 1.2
@@ -632,7 +632,7 @@ function AddendumSection() {
           four languages, or an artifact of how the submitted tokenizer allocates its budget. The
           investigation runs in a second, independent script (
           <code>scripts/train_atomic_hybrid.py</code>) that does not modify or replace{" "}
-          <code>train_budgeted_bpe.py</code> or <code>outputs/final/</code> — both remain exactly as
+          <code>train_budgeted_bpe.py</code>{" "}or <code>outputs/final/</code>{" "}— both remain exactly as
           described in §1–§7.
         </p>
         <p>
@@ -686,14 +686,14 @@ function AddendumSection() {
           word occurrence maps to exactly one token by construction — <code>X = 1.0000</code>,
           exactly, trivially, for any language. Doing this for all four simultaneously:
         </p>
-        <pre className="rounded-lg border bg-muted/45 p-3 font-mono text-xs text-foreground">
+        <pre className="overflow-x-auto rounded-lg border bg-muted/45 p-3 font-mono text-xs text-foreground">
 {`en: X = 1.0000   hi: X = 1.0000   te: X = 1.0000   mr: X = 1.0000
 spread = 0
 score  = 1000 / 0   →   undefined (the formula has no ceiling)`}
         </pre>
         <p>
           This result is provable by construction, not a fluke of one run — but it costs{" "}
-          <code>11,876</code> tokens combined, <code>1,876</code> over the assignment&apos;s fixed
+          <code>11,876</code>{" "}tokens combined, <code>1,876</code>{" "}over the assignment&apos;s fixed
           10,000-token budget. It is not admissible as a submission under that constraint.
         </p>
       </Prose>
@@ -707,7 +707,7 @@ score  = 1000 / 0   →   undefined (the formula has no ceiling)`}
           language&apos;s least-frequent atomic words first — a word used once or twice costs a
           full vocab slot to save very little total fertility, making it the cheapest thing to give
           up. English is the binding constraint during this trim: reducing its budget too far pushes{" "}
-          <code>X1</code> back over <code>1.2</code>, so English&apos;s share is fixed first and the
+          <code>X1</code>{" "}back over <code>1.2</code>, so English&apos;s share is fixed first and the
           remaining budget is rebalanced across Hindi, Telugu, and Marathi. The result:
         </p>
       </Prose>
@@ -720,7 +720,7 @@ score  = 1000 / 0   →   undefined (the formula has no ceiling)`}
           English <code>X1 = 1.1738</code>{" "}clears its 1.2 ceiling with margin, and all four
           languages land inside a <code>0.044</code>{" "}band instead of <code>0.75</code>:
         </p>
-        <pre className="rounded-lg border bg-muted/45 p-3 font-mono text-xs text-foreground">
+        <pre className="overflow-x-auto rounded-lg border bg-muted/45 p-3 font-mono text-xs text-foreground">
 {`largest X  = 1.2180 (Marathi)
 smallest X = 1.1738 (English)
 spread     = 0.0442
@@ -800,7 +800,7 @@ score      = 1000 / 0.0442 = 22,618.73`}
 export function TokenizerTutorialPage() {
   return (
     <div className="mx-auto grid max-w-7xl gap-10 p-4 pb-28 md:p-6">
-      <header className="pb-6">
+      <header className="min-w-0 pb-6">
         <p className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">
           ERA V5 · Session 2 · Shared BPE Tokenizer Fairness
         </p>
