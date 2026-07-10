@@ -1,0 +1,15 @@
+{
+  "name": "Session 1 Neural Networks Visual Demos",
+  "short_name": "S1 Visual Demos",
+  "description": "Interactive neural network proofs for TSAI ERA V5 Session 1.",
+  "icons": [
+    {
+      "src": "/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ],
+  "theme_color": "#0a0a0a",
+  "background_color": "#ffffff",
+  "display": "standalone"
+}
