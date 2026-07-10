@@ -4,10 +4,27 @@ import type { ReactNode } from "react"
 import "@/index.css"
 import { ThemeProvider } from "@/components/theme-provider"
 
+const title = "Shared BPE Tokenizer — English X1 = 1.1887, Score 1,333.15"
+const description =
+  "A 9,984-token shared BPE vocabulary over English, Hindi, Telugu, and Marathi, built with per-language quota budgeting inspired by BrahmicTokenizer-131K. Live demo, downloadable tokenizer, full method and verification."
+
 export const metadata: Metadata = {
-  title: "TSAI ERA V5 · Session 2 Tokenizer POC",
-  description:
-    "A visual tutorial for the Week 2 tokenizer assignment: score, tokenizer artifact, fertility tax, and the min_frequency hack.",
+  title,
+  description,
+  openGraph: {
+    title,
+    description,
+    url: "https://tsai-era5-session2-demo.vercel.app",
+    siteName: "Shared BPE Tokenizer Fairness",
+    images: [{ url: "/og-image.png", width: 1200, height: 630 }],
+    type: "website",
+  },
+  twitter: {
+    card: "summary_large_image",
+    title,
+    description,
+    images: ["/og-image.png"],
+  },
 }
 
 export default function RootLayout({ children }: { children: ReactNode }) {
