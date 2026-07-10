@@ -21,6 +21,8 @@ type VocabSheetProps = {
   vocabSize: number
   mergeCount: number
   triggerLabel?: string
+  description?: string
+  files?: string[]
 }
 
 const RENDER_CAP = 600
@@ -42,6 +44,8 @@ export function VocabSheet({
   vocabSize,
   mergeCount,
   triggerLabel = "Browse the vocabulary",
+  description,
+  files = ["tokenizer.json", "vocab.json", "merges.txt", "metrics.json"],
 }: VocabSheetProps) {
   const [open, setOpen] = useState(false)
   const [vocab, setVocab] = useState<Record<string, number> | null>(null)
@@ -80,9 +84,8 @@ export function VocabSheet({
         <SheetHeader>
           <SheetTitle>{tokenizerId}</SheetTitle>
           <SheetDescription>
-            {vocabSize.toLocaleString()} vocabulary entries · {mergeCount.toLocaleString()} merge
-            rules. Every token here is reachable by real BPE merges — nothing in this list is
-            padding.
+            {description ??
+              `${vocabSize.toLocaleString()} vocabulary entries · ${mergeCount.toLocaleString()} merge rules. Every token here is reachable by real BPE merges — nothing in this list is padding.`}
           </SheetDescription>
         </SheetHeader>
 
@@ -126,7 +129,7 @@ export function VocabSheet({
         </ScrollArea>
 
         <SheetFooter className="flex-row flex-wrap gap-2">
-          {["tokenizer.json", "vocab.json", "merges.txt", "metrics.json"].map((file) => (
+          {files.map((file) => (
             <a
               key={file}
               className="inline-flex h-8 items-center gap-1 rounded-md border px-2.5 text-xs font-semibold text-foreground hover:bg-muted"
