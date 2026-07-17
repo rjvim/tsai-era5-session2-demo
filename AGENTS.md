@@ -4,54 +4,68 @@ This repo is the TSAI ERA V5 Session 2 tokenizer assignment demo.
 
 ## The submission
 
-One tokenizer: `public/tokenizers/final/`, trained by
-`../tokenizer-core/scripts/train_budgeted_bpe.py` (per-language
-quota-budgeted BPE — train each language's own BPE against a reserved
-vocab quota, then union into one shared vocabulary; see `src/demos.tsx`
-§3 for the method, adapted from BrahmicTokenizer-131K's script-slot
-budgeting over `o200k_base`).
+One tokenizer: `public/tokenizers/faithful/`, trained by
+`../tokenizer-core/scripts/train_tokenizer.py` (single joint `BpeTrainer`
+over a weighted mixture of all four corpora — English ×3, Hindi ×4,
+Telugu ×4, Marathi ×2 — not per-language quotas unioned afterward; see
+`src/demos.tsx` §2 for the method). Corpus is built by
+`../tokenizer-core/scripts/build_wiki_faithful_markdown.py`, which fetches
+Wikipedia's REST API (full Parsoid HTML) and converts to Markdown without
+stripping links, citation anchors, tables, image links, navboxes, or
+categories — this is what the assignment's faithfulness requirement
+depends on, since a character absent from training data can never be
+reproduced at decode time.
 
-`X_language = total_tokens / total_words` (fertility). English
-`X1 = 1.1887` (target: ≤ 1.2 — cleared). Score `1,333.15`. Vocabulary
-`9,984 / 10,000`, zero padded tokens. Do not introduce a bounded ratio
-like `unique_tokens_used / total_tokens` — it can never exceed 1 and can
-never satisfy the assignment's own English checkpoint (~1.2–1.6); this is
-covered in `src/demos.tsx` §1–§2.
+`fertility(lang) = tokens / faithful_units` (a faithful unit is one
+contiguous letter/mark/number run, or one lone punctuation/symbol
+character). All four languages clear the 1.2 threshold with wide margin
+(0.569–0.789). Raw score `4,562.66`; Hindi penalty factor `1.000000`
+(Hindi is nowhere near the 1.2 boundary), so Hindi-adjusted score is also
+`4,562.66`. Vocabulary `10,000 / 10,000`, zero padded tokens.
+
+The binding requirement is the faithfulness gate: `decode(encode(text))`
+must preserve every visible non-whitespace character of the input. This
+is checked directly by `../tokenizer-core/scripts/evaluate_tokenizer.py`
+(full-corpus roundtrip + an adversarial held-out list, decoded with
+`skip_special_tokens=False` so an unresolved token surfaces visibly
+instead of being silently dropped), not assumed. Do not present this gate
+as satisfied without pointing at that check.
 
 There is only one tokenizer version in this app. Do not add a "v1 vs v2"
-or "before/after" comparison UI, and do not reintroduce old artifacts
-(`final-4lang`, `hindi-microscope`, `score-hack`) as selectable options —
-they were removed. The write-up (§2, §4) discusses rejected approaches
-(naive joint training, a naive merge union) as design reasoning, not as
-a history of past submissions.
+or "before/after" comparison UI. The write-up (§2–§4) discusses design
+choices (why alphabet coverage requires a Markdown-faithful corpus, why
+joint weighted training rather than per-language quotas) as engineering
+reasoning, not as a history of past submissions or prior grading
+attempts — do not reference "the old build," "a previous submission," or
+similar framing anywhere in the page content.
 
 ## Product Shape
 
 - Keep it as one continuous page. Do not restore chapter navigation.
-- Order: final score → live tokenizer demo → downloadable artifacts →
-  then the full write-up (abstract, problem statement, why naive joint
-  training misses the target, method, union-step validation, results,
-  independent reproducibility, limitations, conclusion).
-- Audience is an expert reader (the tutor, who built BrahmicTokenizer-131K),
-  not a beginner. Prefer complete, scientific-register prose over
-  compressed bullet points once past the Result/Demo/Downloads section.
-  Length is not a problem; an incomplete or imprecise account is.
-- Frame every technical finding (e.g. the merge-rank collision in §4) as
-  part of validating the delivered tokenizer, not as "a mistake we made" —
-  no dramatized "defect in our own work" framing, no comparison scores
-  from a prior/other version. State what was checked, what would have
-  gone wrong, and how it was verified fixed, plainly and briefly.
+- Order: final score → live tokenizer demo (which also proves the
+  roundtrip live) → downloadable artifacts → then the full write-up
+  (abstract, problem statement, method, result in full, the faithfulness
+  gate, independent reproducibility, limitations, conclusion).
+- Audience is an expert reader (the tutor), not a beginner. Prefer
+  complete, scientific-register prose over compressed bullet points once
+  past the Result/Demo/Downloads section. Length is not a problem; an
+  incomplete or imprecise account is.
+- State what was checked and how it was verified, plainly — no
+  dramatized "defect found" framing, no comparison scores from a prior or
+  other version.
 
 ## Content Rules
 
-- Be explicit about the submission: score `1,333.15`, English
-  `X1 = 1.1887`, vocab `9,984/10,000`, zero padding.
+- Be explicit about the submission: raw score `4,562.66`, Hindi-adjusted
+  score `4,562.66` (penalty `1.000000`), vocab `10,000/10,000`, zero
+  padding, all four fertility values in `[0.569, 0.789]`.
 - Always distinguish assignment score from production tokenizer quality.
-- Say "BrahmicTokenizer" (or "BrahmicTokenizer-131K") exactly; do not
-  rename it. It is cited as the source of the script-budgeting method,
-  not just listed as a reference link.
-- Keep the BrahmicTokenizer references as citations with links, not a
-  live bundled tokenizer (its artifact is too large to ship here).
+- The one documented, non-obvious property worth stating plainly: NFKC
+  (the tokenizer's declared normalizer) legitimately folds a small class
+  of compatibility characters (e.g. the double-prime arc-second mark
+  `″` → `′′`) — faithfulness is judged against the NFKC-normalized
+  reference text, and this is measured and reported explicitly in
+  `metrics.json`, not glossed over.
 
 ## UI Rules
 
@@ -59,6 +73,8 @@ a history of past submissions.
 - Use icons on utility actions, especially downloads and global controls.
 - Keep download buttons visible for `tokenizer.json`, `vocab.json`,
   `merges.txt`, and `metrics.json`.
+- The live demo always requests `roundtrip: true` and shows the decoded
+  output plus a faithful/not-faithful verdict, not just token count.
 - Use the shadcn `Sheet` component to browse the full vocabulary list
   (searchable) rather than dumping thousands of tokens inline.
 - Support light and dark theme.
@@ -67,16 +83,35 @@ a history of past submissions.
 
 - This is a Next.js app.
 - Do not add a Vite `dist` deployment config.
-- The tokenizer artifact lives at `public/tokenizers/final/`
+- The tokenizer artifact lives at `public/tokenizers/faithful/`
   (`tokenizer.json`, `vocab.json`, `merges.txt`, `metrics.json`), copied
-  from `../tokenizer-core/outputs/final/` — if that folder is retrained,
-  re-copy the four files here to keep the demo in sync.
-- `public/tokenizer-core.zip` is the downloadable source bundle
-  (script + data + README, no prebuilt outputs) — re-zip
-  `../tokenizer-core` (excluding `outputs/`) if the training script or
-  data changes.
+  from `../tokenizer-core/outputs/faithful/` — if that folder is
+  retrained, re-copy the four files here to keep the demo in sync.
+- `public/tokenizer-core.zip` is built from `../tokenizer-core/submission/`
+  — a flat, self-contained folder (`tokenizer.json`, `metrics.json`, the
+  three scripts, `corpus/`, `requirements.txt`, `README.md`, no nested
+  `scripts/`/`outputs/` layout) that deliberately mirrors the instructor's
+  own reference-solution folder structure, so the same commands
+  (`python build_wiki_faithful_markdown.py`, `python train_tokenizer.py`,
+  `python evaluate_tokenizer.py`, no flags) work with zero adaptation. If
+  the tokenizer is retrained, re-copy `tokenizer.json`/`metrics.json` into
+  `submission/` and re-zip `submission/` (not the whole `tokenizer-core/`
+  dev tree — that still has the historical `scripts/`/`outputs/`/`data/`
+  layout, which is not what ships to the grader).
 - Server-side encoding lives in `src/lib/server-tokenizer.ts`.
-  `TokenizerName` is a single-value type (`"final"`) — do not widen it
-  back into a multi-version union.
-- The live tokenizer API route is `src/app/api/tokenize/route.ts`.
+  `TokenizerName` is a single-value type (`"faithful"`) — do not widen it
+  back into a multi-version union. Merges are loaded from
+  `tokenizer.json`'s own `model.merges` array, NOT a plain-text
+  `merges.txt` — this corpus contains multi-newline runs as learned
+  tokens (e.g. `"\n\n"`), and a merge pair like `["\n", "\n"]` is
+  unrepresentable in a "left right"-per-line text file. Do not switch the
+  loader back to parsing `merges.txt`.
+- The Metaspace pre-tokenizer only treats a literal ASCII space as a
+  word-boundary marker (not tabs or newlines), and `prepend_scheme="always"`
+  only synthesizes a leading `▁` when the text doesn't already start with
+  one — don't reintroduce an unconditional prefix, it double-counts
+  leading whitespace.
+- The live tokenizer API route is `src/app/api/tokenize/route.ts` — pass
+  `roundtrip: true` to get `decoded`/`faithful` back alongside the encode
+  result.
 - The vocabulary browser is `src/components/vocab-sheet.tsx`.

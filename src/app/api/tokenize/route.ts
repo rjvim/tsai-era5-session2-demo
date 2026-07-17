@@ -1,17 +1,22 @@
 import { NextResponse } from "next/server"
 
-import { encodeWithTokenizer, type TokenizerName } from "@/lib/server-tokenizer"
+import { encodeWithTokenizer, roundtripWithTokenizer, type TokenizerName } from "@/lib/server-tokenizer"
 
-const tokenizerNames = new Set(["final"])
+const tokenizerNames = new Set(["faithful"])
 
 export async function POST(request: Request) {
-  const body = (await request.json()) as { tokenizer?: string; text?: string }
-  const tokenizer = body.tokenizer ?? "final"
+  const body = (await request.json()) as { tokenizer?: string; text?: string; roundtrip?: boolean }
+  const tokenizer = body.tokenizer ?? "faithful"
   const text = body.text ?? ""
 
   if (!tokenizerNames.has(tokenizer)) {
     return NextResponse.json({ error: "unknown tokenizer" }, { status: 400 })
   }
 
-  return NextResponse.json(encodeWithTokenizer(tokenizer as TokenizerName, text))
+  const name = tokenizer as TokenizerName
+  const result = body.roundtrip
+    ? roundtripWithTokenizer(name, text)
+    : encodeWithTokenizer(name, text)
+
+  return NextResponse.json(result)
 }

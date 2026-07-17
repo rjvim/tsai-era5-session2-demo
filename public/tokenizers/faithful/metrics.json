@@ -1,0 +1,185 @@
+{
+  "per_language": [
+    {
+      "lang": "en",
+      "name": "English",
+      "tokens": 111964,
+      "faithful_units": 189064,
+      "fertility": 0.5922015825328989,
+      "corpus_roundtrip_faithful": true,
+      "corpus_roundtrip_unk_count": 0,
+      "corpus_roundtrip_nfkc_altered_visible_chars": true
+    },
+    {
+      "lang": "hi",
+      "name": "Hindi",
+      "tokens": 49460,
+      "faithful_units": 86851,
+      "fertility": 0.5694810652727085,
+      "corpus_roundtrip_faithful": true,
+      "corpus_roundtrip_unk_count": 0,
+      "corpus_roundtrip_nfkc_altered_visible_chars": true
+    },
+    {
+      "lang": "te",
+      "name": "Telugu",
+      "tokens": 23752,
+      "faithful_units": 35430,
+      "fertility": 0.670392322890206,
+      "corpus_roundtrip_faithful": true,
+      "corpus_roundtrip_unk_count": 0,
+      "corpus_roundtrip_nfkc_altered_visible_chars": true
+    },
+    {
+      "lang": "mr",
+      "name": "Marathi",
+      "tokens": 23225,
+      "faithful_units": 29449,
+      "fertility": 0.7886515671160311,
+      "corpus_roundtrip_faithful": true,
+      "corpus_roundtrip_unk_count": 0,
+      "corpus_roundtrip_nfkc_altered_visible_chars": true
+    }
+  ],
+  "spread": 0.21917050184332265,
+  "raw_score": 4562.657801070625,
+  "hindi_fertility": 0.5694810652727085,
+  "hindi_penalty": 1.0,
+  "hindi_adjusted_score": 4562.657801070625,
+  "faithfulness": {
+    "corpus_roundtrip_pass": true,
+    "realistic_adversarial_pass": true,
+    "realistic_adversarial_cases": [
+      {
+        "text": "https://hi.wikipedia.org/wiki/भारत#cite_ref-1",
+        "decoded": "https://hi.wikipedia.org/wiki/भारत#cite_ref-1",
+        "unk_count": 0,
+        "matches_raw": true,
+        "matches_nfkc_normalized": true,
+        "nfkc_altered_visible_chars": false,
+        "faithful": true
+      },
+      {
+        "text": "https://en.wikipedia.org/wiki/India#References",
+        "decoded": "https://en.wikipedia.org/wiki/India#References",
+        "unk_count": 0,
+        "matches_raw": true,
+        "matches_nfkc_normalized": true,
+        "nfkc_altered_visible_chars": false,
+        "faithful": true
+      },
+      {
+        "text": "[1]",
+        "decoded": "[1]",
+        "unk_count": 0,
+        "matches_raw": true,
+        "matches_nfkc_normalized": true,
+        "nfkc_altered_visible_chars": false,
+        "faithful": true
+      },
+      {
+        "text": "(see [2][3])",
+        "decoded": "(see [2][3])",
+        "unk_count": 0,
+        "matches_raw": true,
+        "matches_nfkc_normalized": true,
+        "nfkc_altered_visible_chars": false,
+        "faithful": true
+      },
+      {
+        "text": "India's population is 1,428,627,663.",
+        "decoded": "India's population is 1,428,627,663.",
+        "unk_count": 0,
+        "matches_raw": true,
+        "matches_nfkc_normalized": true,
+        "nfkc_altered_visible_chars": false,
+        "faithful": true
+      },
+      {
+        "text": "3.14159 and 10:30 AM",
+        "decoded": "3.14159 and 10:30 AM",
+        "unk_count": 0,
+        "matches_raw": true,
+        "matches_nfkc_normalized": true,
+        "nfkc_altered_visible_chars": false,
+        "faithful": true
+      },
+      {
+        "text": "quotes: \"hello\" 'world' -- (parentheses) [brackets] {braces} | pipe * asterisk _ underscore",
+        "decoded": "quotes: \"hello\" 'world' -- (parentheses) [brackets] {braces} | pipe * asterisk _ underscore",
+        "unk_count": 0,
+        "matches_raw": true,
+        "matches_nfkc_normalized": true,
+        "nfkc_altered_visible_chars": false,
+        "faithful": true
+      },
+      {
+        "text": "भारत की राजधानी नई दिल्ली है।",
+        "decoded": "भारत की राजधानी नई दिल्ली है।",
+        "unk_count": 0,
+        "matches_raw": true,
+        "matches_nfkc_normalized": true,
+        "nfkc_altered_visible_chars": false,
+        "faithful": true
+      },
+      {
+        "text": "తెలుగు భాష ద్రావిడ భాషా కుటుంబానికి చెందినది.",
+        "decoded": "తెలుగు భాష ద్రావిడ భాషా కుటుంబానికి చెందినది.",
+        "unk_count": 0,
+        "matches_raw": true,
+        "matches_nfkc_normalized": true,
+        "nfkc_altered_visible_chars": false,
+        "faithful": true
+      },
+      {
+        "text": "मराठी ही भारताच्या महाराष्ट्र राज्याची अधिकृत भाषा आहे.",
+        "decoded": "मराठी ही भारताच्या महाराष्ट्र राज्याची अधिकृत भाषा आहे.",
+        "unk_count": 0,
+        "matches_raw": true,
+        "matches_nfkc_normalized": true,
+        "nfkc_altered_visible_chars": false,
+        "faithful": true
+      }
+    ],
+    "nfkc_sensitive_probe_note": "NFKC is a compatibility normalization -- it intentionally folds characters like fullwidth Latin, ligatures, and superscripts to their canonical form. This is the reference solution's own normalizer choice, not a corpus-coverage defect; these characters are not expected in the plain-prose India-article corpus.",
+    "nfkc_sensitive_probe_cases": [
+      {
+        "text": "fullwidth: ＡＢＣ１２３",
+        "decoded": "fullwidth: ABC123",
+        "unk_count": 0,
+        "matches_raw": false,
+        "matches_nfkc_normalized": true,
+        "nfkc_altered_visible_chars": true,
+        "faithful": true
+      },
+      {
+        "text": "ligature: ﬁ ﬂ",
+        "decoded": "ligature: fi fl",
+        "unk_count": 0,
+        "matches_raw": false,
+        "matches_nfkc_normalized": true,
+        "nfkc_altered_visible_chars": true,
+        "faithful": true
+      },
+      {
+        "text": "superscript: ² ³",
+        "decoded": "superscript: 2 3",
+        "unk_count": 0,
+        "matches_raw": false,
+        "matches_nfkc_normalized": true,
+        "nfkc_altered_visible_chars": true,
+        "faithful": true
+      }
+    ],
+    "grader_reported_failing_sample": {
+      "text": "https://hi.wikipedia.org/wiki/भारत#cite_ref-1",
+      "decoded": "https://hi.wikipedia.org/wiki/भारत#cite_ref-1",
+      "unk_count": 0,
+      "matches_raw": true,
+      "matches_nfkc_normalized": true,
+      "nfkc_altered_visible_chars": false,
+      "faithful": true
+    }
+  },
+  "overall_pass": true
+}

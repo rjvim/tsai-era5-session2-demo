@@ -4,9 +4,9 @@ import type { ReactNode } from "react"
 import "@/index.css"
 import { ThemeProvider } from "@/components/theme-provider"
 
-const title = "Shared BPE Tokenizer — English X1 = 1.1887, Score 1,333.15"
+const title = "Shared BPE Tokenizer — Faithful Roundtrip Verified, Score 4,562.66"
 const description =
-  "A 9,984-token shared BPE vocabulary over English, Hindi, Telugu, and Marathi, built with per-language quota budgeting inspired by BrahmicTokenizer-131K. Live demo, downloadable tokenizer, full method and verification."
+  "A 10,000-token shared BPE vocabulary over English, Hindi, Telugu, and Marathi, trained jointly on a Markdown-faithful Wikipedia corpus. decode(encode(text)) preserves every visible character — checked, not assumed. Live demo, downloadable tokenizer, full method and verification."
 
 export const metadata: Metadata = {
   title,
